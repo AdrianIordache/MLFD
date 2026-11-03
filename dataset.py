@@ -62,7 +62,7 @@ class CIFAR100Dataset(Dataset):
             
             return image.float(), maps.float(), c_label.long()
         else:
-            return image.float(), label.long()
+            return image_path, image.float(), label.long()
 
 class ImageNetDataset(Dataset):
     def __init__(self, data, transform = None, c_data = None, t_data = None, s_data = None, c_labels = None):
@@ -101,7 +101,7 @@ class ImageNetDataset(Dataset):
             
             return image.float(), maps.float(), c_label.long()
         else:
-            return image.float(), label.long()
+            return image_path, image.float(), label.long()
 
 def get_dataloaders(config, distillation = False):
     trainset, testset = None, None
@@ -204,7 +204,7 @@ def get_dataloaders(config, distillation = False):
     return trainloader, testloader
 
 class TeacherDataset(Dataset):
-    def __init__(self, path_to_samples, path_to_labels, nf_c, nf_t):#, nf_s): #, nf_o):
+    def __init__(self, path_to_samples, path_to_labels, nf_c, nf_t, nf_s): #, nf_o):
         super().__init__()
         self.path_to_samples = path_to_samples
         self.path_to_labels  = path_to_labels
@@ -213,7 +213,7 @@ class TeacherDataset(Dataset):
         
         self.nf_c = nf_c
         self.nf_t = nf_t
-        # self.nf_s = nf_s
+        self.nf_s = nf_s
         # self.nf_o = nf_o
 
     def __len__(self):
@@ -222,7 +222,7 @@ class TeacherDataset(Dataset):
     def __getitem__(self, ix):
         path_to_sample = os.path.join(
             self.path_to_samples, 
-            f"sample_{self.nf_c}x{self.nf_t}_{ix}.npy"
+            f"sample_{self.nf_c}x{self.nf_t}x{self.nf_s}_{ix}.npy"
         )
 
         sample = np.load(path_to_sample, mmap_mode = "r")
@@ -231,7 +231,7 @@ class TeacherDataset(Dataset):
         sample = torch.tensor(sample)
         label  = torch.tensor(label)
     
-        return sample.float(), label.long()
+        return path_to_sample, sample.float(), label.long()
 
 class CIFAR100_Distillation_Dataset(Dataset):
     def __init__(self, images, labels, transform = None, path_to_samples = None, path_to_labels = None, nf_c = None, nf_t = None, nf_s = None):
@@ -288,7 +288,7 @@ class CIFAR100_Distillation_Dataset(Dataset):
             return image.float(), label.long()
 
 class ImageNet_Distillation_Dataset(Dataset):
-    def __init__(self, data, transform = None, path_to_samples = None, path_to_labels = None, nf_c = None, nf_t = None): #, nf_s = None): #, nf_o = None):
+    def __init__(self, data, transform = None, path_to_samples = None, path_to_labels = None, path_to_cartography = None, nf_c = None, nf_t = None, nf_s = None): #, nf_o = None):
         super().__init__()
         self.data      = data
         self.transform = transform
@@ -296,9 +296,16 @@ class ImageNet_Distillation_Dataset(Dataset):
         self.path_to_samples = path_to_samples
         self.path_to_labels  = path_to_labels
 
+        self.path_to_cartography = path_to_cartography
+        if self.path_to_cartography is not None:
+            column = "random"
+            print(f"Reading cartography from {self.path_to_cartography}, column: {column}")
+            self.cartography_df = pd.read_csv(self.path_to_cartography)
+            self.cartography_df = self.cartography_df[self.cartography_df[column] == True].reset_index(drop = True)
+            
         self.nf_c = nf_c
         self.nf_t = nf_t
-        # self.nf_s = nf_s
+        self.nf_s = nf_s
         # self.nf_o = nf_o
 
         if self.path_to_labels is not None:
@@ -307,38 +314,40 @@ class ImageNet_Distillation_Dataset(Dataset):
         self.distillation = True if self.path_to_samples else False
         
     def __len__(self):
-        return len(self.data)
-    
+        return len(self.data) if self.path_to_cartography is None else len(self.cartography_df)
+        
     def __getitem__(self, idx):
-        image_path = self.data["path"].values[idx]
+        if self.path_to_cartography is not None:
+            path_to_sample = self.cartography_df["embedding_path"].values[idx]
+            image_path     = self.cartography_df["image_path"].values[idx]
+            relative_path  = image_path.replace('/usr/app/', './')
+
+            label = self.data[self.data["path"] == relative_path]["class"].values[0]
+            label = torch.tensor(label)
+        else:
+            image_path = self.data["path"].values[idx]
+            label = self.data["class"].values[idx]
+            label = torch.tensor(label)
 
         image = cv2.imread(image_path)
-        label = self.data["class"].values[idx]
-        label = torch.tensor(label)
 
         if self.transform:
-            # try:
             image = self.transform(image)
-            # except:
-            #     print(image)
-            #     print(self.data["path"].values[idx])
-            #     return
 
         if self.distillation:
-            path_to_sample = os.path.join(
-                self.path_to_samples, 
-                f"sample_{self.nf_c}x{self.nf_t}_{idx}.npy"
-            )
+            if self.path_to_cartography is None:
+                path_to_sample = os.path.join(
+                    self.path_to_samples, 
+                    f"sample_{self.nf_c}x{self.nf_t}x{self.nf_s}_{idx}.npy"
+                )
 
             sample  = np.load(path_to_sample, mmap_mode = "r")
-            e_label = self.emb_labels[idx] 
-
             sample  = torch.tensor(sample)
-            e_label = torch.tensor(e_label)
 
-            assert e_label == label, f"{e_label} and {label}"
-            
-            return image.float(), sample.float(), e_label.long()
+            # e_label = self.emb_labels[idx] 
+            # e_label = torch.tensor(e_label)
+
+            return image.float(), sample.float(), label.long()
         else:
             return image.float(), label.long()
 
@@ -351,7 +360,7 @@ def get_dataloaders_advanced(config, distillation = False):
     path_to_train_labels  = None
 
     if distillation:
-        path_to_embeddings = f"./embeddings/stage-6/{config['dataset']}/train/" # f"./embeddings/stage-4/part-3/{config['dataset']}/train/"
+        path_to_embeddings = f"./embeddings/stage-1/{config['dataset']}/train/" # f"./embeddings/stage-4/part-3/{config['dataset']}/train/"
         path_to_train_samples = os.path.join(path_to_embeddings, f"{config['e_size']}x{config['e_size']}")
         path_to_train_labels  = os.path.join(path_to_embeddings, f"{config['dataset']}_train_labels.npy")
 
@@ -415,7 +424,7 @@ def get_dataloaders_advanced(config, distillation = False):
         
         trainset = ImageNet_Distillation_Dataset(
             train_tiny_imagenet, train_transforms, 
-            path_to_train_samples, path_to_train_labels, **config["n_features_maps"]
+            path_to_train_samples, path_to_train_labels, PATH_TO_TINY_IMAGENET_CART, **config["n_features_maps"]
         )
         testset  = ImageNet_Distillation_Dataset(test_tiny_imagenet, test_transforms)
         
@@ -425,7 +434,7 @@ def get_dataloaders_advanced(config, distillation = False):
         
         trainset = ImageNet_Distillation_Dataset(
             train_imagenet_sketch, train_transforms, 
-            path_to_train_samples, path_to_train_labels, **config["n_features_maps"]
+            path_to_train_samples, path_to_train_labels, PATH_TO_IMAGENET_SKETCH_CART, **config["n_features_maps"]
         )
         testset  = ImageNet_Distillation_Dataset(test_imagenet_sketch, test_transforms)
         

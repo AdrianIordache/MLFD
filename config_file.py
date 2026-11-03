@@ -1,18 +1,18 @@
 from common import *
 
 PRINT_FREQ = 10
-USE_WANDB  = True
-RUN_NAME   = "exp-3-student-grid2"
+USE_WANDB  = False
+RUN_NAME   = "exp-55-std-fix-random80%" # "exp-3-student-grid2"
 
 config = dict(
 	e_size    = 7,
 	advanced  = False,
-	dataset   = "AfricanWildlife", # ["CIFAR100", "TinyImageNet", "ImageNetSketch", "Caltech101", "Flowers102", "CUB200", "OxfordPets"]
+	dataset   = "TinyImageNet", # ["CIFAR100", "TinyImageNet", "ImageNetSketch", "Caltech101", "Flowers102", "CUB200", "OxfordPets"]
 	
-	image_size   = 384,
-	optimizer    = "AdamW",
+	image_size   = 224,
+	optimizer    = "Adam",
 	scheduler    = None, # None, # "OneCycleLR",
-	epochs       = 300,
+	epochs       = 200,
 	n_embedding  = 2048,
 	activation   = nn.Identity(),
 	accumulation = 1,
@@ -20,9 +20,9 @@ config = dict(
 	expert = dict(
 		model_name     = None, # "resnet18", tf_efficientnet_b0.in1k, "seresnext26t_32x4d"
 		num_classes    = None, # 100, 200, 1000
-		pretrained     = True, 
-		drop_rate      = 0.0,
-		drop_path_rate = 0.0, # stochastic depth
+		pretrained     = False, 
+		drop_rate      = 0.2,
+		drop_path_rate = 0.2, # stochastic depth
 	),
 
 	# expert_t = dict(
@@ -35,12 +35,12 @@ config = dict(
 
 
     teacher = dict(
-    	nf_space   = 2048 * 3,
-    	nf_outputs = [2048],  # [40, 112, 1280], # [128, 256, 512],
-		n_outputs  = 16, # None,
+    	nf_space   = 2048 * 2,
+    	nf_outputs = [1280],  # [40, 112, 1280], # [128, 256, 512],
+		n_outputs  = 1000, # None,
 
 		activation = nn.GELU(),
-		p_dropout  = 0.9
+		p_dropout  = 0.0 # 0.9
 	),
 
 	n_features_maps = dict(
@@ -50,7 +50,7 @@ config = dict(
 		# nf_o = 512,  # 128, # 256,  # 512,  # 2048
 	),
 
-	# label_smoothing  = 0.1,
+	label_smoothing  = 0.0,
 	optimizer_param  = dict(
 		lr           = 0.0001,
 		weight_decay = 0.001
@@ -65,7 +65,7 @@ config = dict(
 		final_div_factor = 10000 # 0.1 # 10000
 	),
 
-	# use_timm = False,
+	use_timm = False,
 	# rand_aug = "rand-m3-n1-mstd0.5",
 	# re_prob  = 0.0,
 	# re_mode  = 'const',
@@ -79,7 +79,7 @@ config = dict(
 
 	],
 
-	# use_mixup   = False,
+	use_mixup   = False,
 	# mixup_param = dict(
 	# 	mixup_alpha     = 0.8, 
 	# 	cutmix_alpha    = 1.0, 
@@ -91,9 +91,9 @@ config = dict(
 	# ),
 
 	trainloader = dict(
-		batch_size     = 104,
+		batch_size     = 240,
 		shuffle        = False, 
-		num_workers    = 0,
+		num_workers    = 8,
 		pin_memory     = True,
 		sampler        = sampler, 
 		worker_init_fn = seed_worker, 
@@ -103,7 +103,7 @@ config = dict(
 	testloader = dict(
 		batch_size     = None,
 		shuffle        = False, 
-		num_workers    = 0,
+		num_workers    = 8,
 		pin_memory     = True,
 		sampler        = sampler, 
 		worker_init_fn = seed_worker, 

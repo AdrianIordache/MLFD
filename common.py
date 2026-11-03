@@ -3,6 +3,7 @@ import gc
 import cv2
 import time
 import glob
+import json
 import copy
 import wandb
 import pickle
@@ -74,9 +75,11 @@ PATH_TO_CIFAR_TEST   = "./data/cifar-100/test"
 PATH_TO_CIFAR_META   = "./data/cifar-100/meta"
 
 PATH_TO_TINY_IMAGENET_TRAIN = "./data/tiny-imagenet-200/train.csv"
+PATH_TO_TINY_IMAGENET_CART  = "./dataset-cartography/data/TinyImageNet-processed-stratified-updated-80%.csv"
 PATH_TO_TINY_IMAGENET_TEST  = "./data/tiny-imagenet-200/valid.csv"
 
 PATH_TO_IMAGENET_SKETCH_TRAIN = "./data/imagenet-sketch/train.csv"
+PATH_TO_IMAGENET_SKETCH_CART  = "./dataset-cartography/data/ImageNetSketch-processed-stratified-updated-50%.csv"
 PATH_TO_IMAGENET_SKETCH_TEST  = "./data/imagenet-sketch/valid.csv"
 
 PATH_TO_CALTECH_TRAIN = "./data/caltech-101/train.csv"

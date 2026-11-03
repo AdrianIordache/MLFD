@@ -1,7 +1,7 @@
 from common      import *
 from config_file import *
 
-def train(model, loader, optimizer, scheduler, criterion, epoch, mixup_fn, accumulation_steps, scaler):
+def train(model, loader, optimizer, scheduler, criterion, epoch, mixup_fn, accumulation_steps, scaler, path2confidence):
     model.train()
 
     losses    = AverageMeter()
@@ -10,7 +10,7 @@ def train(model, loader, optimizer, scheduler, criterion, epoch, mixup_fn, accum
 
     labels_, outputs_ = [], []
     start = end = time.time()
-    for batch, (images, labels) in enumerate(loader):
+    for batch, (paths, images, labels) in enumerate(loader):
         images = images.to(DEVICE)
         labels = labels.to(DEVICE)
 
@@ -20,7 +20,17 @@ def train(model, loader, optimizer, scheduler, criterion, epoch, mixup_fn, accum
         with torch.cuda.amp.autocast():
             outputs = model(images)
             loss    = criterion(outputs, labels) / accumulation_steps
+        
+        confidences = torch.softmax(outputs, dim = 1)
+        row_indices = torch.arange(outputs.size(0), device = DEVICE)
+        label_confidences = confidences[row_indices, labels].detach().cpu().numpy()
 
+        for path, confidence in zip(paths, label_confidences):
+            if path not in path2confidence:
+                path2confidence[path] = [float(confidence)]
+            else:
+                path2confidence[path].append(float(confidence))
+        
         scaler.scale(loss).backward()
 
         if mixup_fn is not None:
@@ -273,7 +283,8 @@ def train_kd(student, teacher, loader, optimizer, scheduler, criterion, epoch, s
     student_maps = {}
     
     if config["e_size"] == 7:
-        student.model.layer4.register_forward_hook(get_activation('size_7',  student_maps))
+        student.model.conv_head.register_forward_hook(get_activation('size_7',  student_maps))
+        # student.model.layer4.register_forward_hook(get_activation('size_7',  student_maps))
         student.latent_proj.register_forward_hook(get_activation('size_1',  student_maps))
 
     student.train()

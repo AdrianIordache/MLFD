@@ -7,6 +7,10 @@ delete.py
 utils/
 .hypothesis/
 linear_probing.py
-norm_distillation.py
+# norm_distillation.py
 object_detections/
-teacher_free_distillation.py
+# teacher_free_distillation.py
+sketch-image-retrieval/**/*.csv
+sketch-image-retrieval/**/*.png
+dataset-cartography/**/*.png
+dataset-cartography/**/*.pdf
