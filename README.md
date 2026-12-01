@@ -13,14 +13,16 @@ We propose a novel teacher-student framework to distill knowledge from multiple 
 
 ## Citation
 
+f you use this code in your research, please cite the corresponding paper:
+Adrian Iordache, Bogdan Alexe, and Radu Tudor Ionescu. "Multi-level feature distillation of joint teachers trained on distinct image datasets." In IEEE/CVF Winter Conference on Applications of Computer Vision (WACV), pp. 7133-7142. IEEE, 2025.
+
 ```bib
-@misc{iordache2024multilevelfeaturedistillationjoint,
-      title={Multi-Level Feature Distillation of Joint Teachers Trained on Distinct Image Datasets}, 
-      author={Adrian Iordache and Bogdan Alexe and Radu Tudor Ionescu},
-      year={2024},
-      eprint={2410.22184},
-      archivePrefix={arXiv},
-      primaryClass={cs.CV},
-      url={https://arxiv.org/abs/2410.22184}, 
+@inproceedings{iordache2025multi,
+  title={Multi-level feature distillation of joint teachers trained on distinct image datasets},
+  author={Iordache, Adrian and Alexe, Bogdan and Ionescu, Radu Tudor},
+  booktitle={IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)},
+  pages={7133--7142},
+  year={2025},
+  organization={IEEE}
 }
 ```
